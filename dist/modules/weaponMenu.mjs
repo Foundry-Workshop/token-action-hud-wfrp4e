@@ -1,4 +1,4 @@
-import {testOptions} from "./actionHelpers.mjs";
+import {reload} from "./weaponTests.mjs";
 
 const EQUIPPABLE = ['weapon', 'armour', 'forien-armoury.grimoire'];
 const ITEM_ACTIONS = ['combatWeapon', 'item'];
@@ -27,7 +27,8 @@ export function addWeaponMenu(items, hudManager) {
   const localize = key => game.i18n.localize(`tokenActionHud.wfrp4e.context.${key}`);
 
   const isEquippable = item => EQUIPPABLE.includes(item.type);
-  const canUseOffhand = item => item.type === 'weapon' && !item.system.twohanded.value && item.actor.noOffhand;
+  const canUseOffhand = item => item.type === 'weapon' && item.actor.type !== 'vehicle'
+    && !item.system.twohanded.value && item.actor.noOffhand;
   const isLoadable = item => item.type === 'weapon' && item.system.isRanged && !!item.system.loading;
 
   add(localize('equip'), 'fa-hand', item => isEquippable(item) && !item.system.isEquipped, toggleEquip);
@@ -79,23 +80,4 @@ async function equipOffhand(item) {
   if (!item.system.isEquipped) await toggleEquip(item);
   // Equipping resets the hand, so this has to come second.
   if (item.system.isEquipped) await item.update({'system.offhand.value': true});
-}
-
-/** The system tracks reloading as an extended test, created when the weapon is emptied. */
-async function reload(weapon) {
-  // Read first, as the keys may be released by the time the test exists.
-  const options = {...testOptions(), appendTitle: ` - ${game.i18n.localize('ITEM.Reloading')}`};
-  const {ammo, consumesAmmo, ammunitionGroup} = weapon.system;
-  const needsAmmo = consumesAmmo.value && ammunitionGroup.value && ammunitionGroup.value !== 'none';
-  if (needsAmmo && !ammo?.system.quantity.value) {
-    return ui.notifications.error('ErrorNoAmmo', {localize: true});
-  }
-
-  const actor = weapon.actor;
-  const getTest = () => actor.items.get(weapon.getFlag('wfrp4e', 'reloading'));
-  if (!getTest()) await actor.checkReloadExtendedTest(weapon, actor);
-
-  // The system reads the scripts of the ammunition, and fails if there is none.
-  if (ammo) Object.assign(options, {reload: true, weapon});
-  return actor.setupExtendedTest(getTest(), options);
 }

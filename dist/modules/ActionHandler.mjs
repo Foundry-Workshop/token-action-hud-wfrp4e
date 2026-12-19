@@ -3,6 +3,7 @@ import {constants, settings, tah} from "./constants.mjs";
 import GroupAdvantage from "./GroupAdvantage.js";
 import {awardXP, askMagicMethod, castOrChannel, pressedControl, testOptions} from "./actionHelpers.mjs";
 import Help from "./apps/Help.mjs";
+import {attack, chooseRoller} from "./weaponTests.mjs";
 
 export function createActionHandler(coreModule) {
   return class ActionHandlerWfrp4e extends coreModule.api.ActionHandler {
@@ -16,7 +17,7 @@ export function createActionHandler(coreModule) {
      */
     #actorTypes = ['character', 'npc', 'creature'];
     #equippableTypes = ['weapon', 'armour', 'forien-armoury.grimoire'];
-    #inventoryTypes = ['weapon', 'armour', 'trapping', 'container', 'ammunition', 'forien-armoury.scroll', 'forien-armoury.grimoire'];
+    #inventoryTypes = ['weapon', 'armour', 'trapping', 'container', 'ammunition', 'cargo', 'forien-armoury.scroll', 'forien-armoury.grimoire'];
     #displayUnequipped;
     #groupLores;
     #groupTrappings;
@@ -66,6 +67,8 @@ export function createActionHandler(coreModule) {
 
       if (this.actor && this.#actorTypes.includes(this.actor.type)) {
         await this.#buildCharacterActions();
+      } else if (this.actor?.type === 'vehicle') {
+        await this.#buildVehicleActions();
       } else if (!this.actor) {
         await this.#buildMultipleTokenActions();
       }
@@ -103,32 +106,7 @@ export function createActionHandler(coreModule) {
       await this.#buildEffects();
 
 
-      /**
-       * Update Character tab to add Wounds
-       * @type {unknown}
-       */
-      const percentage = Math.round((this.actor.system.status.wounds.value / this.actor.system.status.wounds.max) * 100);
-      let cls = '';
-
-      if (percentage <= 0)
-        cls = 'death';
-      else if (percentage <= 25)
-        cls = 'danger';
-      else if (percentage <= 70)
-        cls = 'medium';
-      else
-        cls = 'healthy';
-
-      await this.addGroupInfo({
-        id: 'categoryCharacteristics',
-        info: {
-          info1: {
-            class: cls,
-            text: `${this.actor.system.status.wounds.value}/${this.actor.system.status.wounds.max}`,
-            title: game.i18n.localize('Wounds')
-          }
-        }
-      });
+      await this.#showWounds();
 
       /**
        * Update Combat tab to add Advantage
@@ -178,6 +156,135 @@ export function createActionHandler(coreModule) {
           });
         }
       }
+    }
+
+    /**
+     * Update Character tab to add Wounds
+     * @private
+     */
+    async #showWounds() {
+      const {value, max} = this.actor.system.status.wounds;
+      const percentage = Math.round((value / max) * 100);
+      let cls = '';
+
+      if (percentage <= 0)
+        cls = 'death';
+      else if (percentage <= 25)
+        cls = 'danger';
+      else if (percentage <= 70)
+        cls = 'medium';
+      else
+        cls = 'healthy';
+
+      await this.addGroupInfo({
+        id: 'categoryCharacteristics',
+        info: {
+          info1: {
+            class: cls,
+            text: `${value}/${max}`,
+            title: game.i18n.localize('Wounds')
+          }
+        }
+      });
+    }
+
+    /**
+     * Build vehicle actions. Tests are made by the crew or a chosen passenger.
+     * @private
+     */
+    async #buildVehicleActions() {
+      await this.#buildVehicleToughness();
+      await this.#buildVehicleMorale();
+      await this.#buildVehicleCrew();
+      await this.#buildExtendedTests();
+      await this.#buildTalents();
+      await this.#buildManualEffects();
+      await this.#buildTestIndependentEffects();
+      await this.#buildCombatWeapons();
+      await this.#buildConditions();
+      await this.#buildInventory();
+      await this.#buildVehicleItems('vehicleMod', 'VEHICLE.Modifications', 'categoryInventory');
+      await this.#buildUtility();
+      await this.#showWounds();
+    }
+
+    /**
+     * Add actions in a group of their own. It is not part of the default layout, so that it also shows in layouts
+     * saved before vehicles were supported.
+     * @private
+     */
+    async #addVehicleGroup(id, name, parentId, actions) {
+      if (!actions.length) return;
+      const groupData = {id, name: game.i18n.localize(name), listName: `Group: ${game.i18n.localize(name)}`, type: 'system'};
+      await this.addGroup(groupData, {id: parentId});
+      await this.addActions(actions, {id, type: 'system'});
+    }
+
+    async #buildVehicleToughness() {
+      const {actor} = this;
+      return this.addActions([{
+        id: 't',
+        name: WFRP4E.characteristics.t,
+        info1: {
+          class: '',
+          text: actor.characteristics.t.value,
+          title: game.i18n.localize('tokenActionHud.wfrp4e.tooltips.CharacteristicValue')
+        },
+        onClick: () => actor.setupCharacteristic('t', testOptions()).then(test => test?.roll())
+      }], tah.groups.characteristics);
+    }
+
+    async #buildVehicleMorale() {
+      const {actor} = this;
+      const {morale, mood} = actor.system.status;
+      // The window for rolling these is only available through the sheet.
+      const roll = action => () => actor.sheet.options.actions[action]?.call(actor.sheet);
+      const actions = [{
+        id: 'morale',
+        name: game.i18n.localize('VEHICLE.Morale'),
+        info1: {class: '', text: morale.value},
+        onClick: roll('rollMorale')
+      }];
+
+      if (actor.system.vehicleType === 'water') {
+        actions.push({
+          id: 'mood',
+          name: game.i18n.localize('VEHICLE.ManannsMood'),
+          info1: {class: '', text: mood.value},
+          onClick: roll('rollMood')
+        });
+        for (const key of ['port-stay-events', 'shipboard-events']) {
+          const table = game.wfrp4e.tables.findTable(key);
+          if (table) actions.push({id: key, name: table.name, onClick: () => mood.rollEvents(key)});
+        }
+      }
+
+      return this.#addVehicleGroup('vehicleMorale', 'VEHICLE.Morale', 'categoryCharacteristics', actions);
+    }
+
+    async #buildVehicleCrew() {
+      const roles = this.actor.system.crew.filter(member => member.actor?.isOwner).flatMap(member =>
+        member.roles.map(role => ({
+          id: `${member.id}.${role.id}`,
+          name: `${role.name} – ${member.actor.name}`,
+          img: member.img,
+          tooltip: role.system.test,
+          onClick: () => role.system.roll(member.actor, testOptions())
+        })));
+      await this.#addVehicleGroup('vehicleCrew', 'VEHICLE.Crew', 'categorySkills', roles);
+      await this.#buildVehicleItems('vehicleTest', 'VEHICLE.CrewTests', 'categorySkills', item => item.system.roll());
+    }
+
+    async #buildVehicleItems(type, name, parentId, onClick = item => item.postItem(0)) {
+      const actions = coreModule.api.Utils.sortItemsByName(new Map(this.actor.itemTypes[type].map(item => [item.id, item])));
+      return this.#addVehicleGroup(type, name, parentId, [...actions.values()].map(item => ({
+        id: item.id,
+        name: this.#getActionName(item.name),
+        img: coreModule.api.Utils.getImage(item),
+        hasContextMenu: true,
+        system: {actionType: 'item'},
+        onClick: () => onClick(item)
+      })));
     }
 
     /**
@@ -296,7 +403,7 @@ export function createActionHandler(coreModule) {
 
       for (let [key, item] of this.extended) {
         if (item.system.hide.test && !game.user.isGM) continue;
-        let action = this.#makeActionFromItem(item, actionTypeName, {}, () => this.actor.setupExtendedTest(item, testOptions()), false, { actionType });
+        let action = this.#makeActionFromItem(item, actionTypeName, {}, this.#itemOnClick(item), false, { actionType });
         actions.push(action);
       }
 
@@ -484,9 +591,7 @@ export function createActionHandler(coreModule) {
           if (capturedItem.type === 'weapon') {
             return () => {
               if (pressedControl()) return capturedItem.system.damageItem(this.isRightClick ? 1 : -1);
-              return this.actor.setupWeapon(capturedItem, testOptions()).then(setupData => {
-                if (!setupData.abort) this.actor.weaponTest(setupData);
-              });
+              return attack(capturedItem);
             };
           }
           // forien-armoury.grimoire
@@ -927,6 +1032,14 @@ export function createActionHandler(coreModule) {
           case 'container':
             this.#buildContainer(itemData, tah.groups.containers);
             continue;
+          case 'cargo':
+            if (!dynamicGroups.get(type)) {
+              dynamicGroups.set(type, {
+                groupData: {id: type, name: game.i18n.localize('Cargo'), listName: `Group: ${game.i18n.localize('Cargo')}`, type: 'system'},
+                parentGroupData: {id: 'categoryInventory'}
+              });
+            }
+            break;
           case 'ammunition':
           case 'armour':
           case 'weapon':
@@ -1099,6 +1212,10 @@ export function createActionHandler(coreModule) {
         }
       }
 
+      if (this.actor?.type === 'vehicle') {
+        delete combatTypes.increaseAdvantage;
+        delete combatTypes.decreaseAdvantage;
+      }
       if (!this.actor || !game.combat || game.combat?.current?.tokenId !== this.token?.id) delete combatTypes.endTurn
 
       return {'combat': combatTypes};
@@ -1106,6 +1223,8 @@ export function createActionHandler(coreModule) {
 
 
     async #buildUtilityCharacter() {
+      if (this.actor?.type === 'vehicle') return {};
+
       const characterTypes = {
         restRecover: {
           id: 'restRecover',
@@ -1380,9 +1499,7 @@ export function createActionHandler(coreModule) {
         case 'skill':
           return () => this.actor.setupSkill(item, testOptions()).then(test => test.roll());
         case 'weapon':
-          return () => this.actor.setupWeapon(item, testOptions()).then(setupData => {
-            if (!setupData.abort) this.actor.weaponTest(setupData);
-          });
+          return () => attack(item);
         case 'spell':
           return () => {
             let method = 'cast';
@@ -1403,13 +1520,17 @@ export function createActionHandler(coreModule) {
           return () => this.actor.setupPrayer(item, testOptions()).then(setupData => this.actor.prayerTest(setupData));
         case 'trait':
           return () => {
-            if (this.#isTraitRollable(item)) {
+            if (this.#isTraitRollable(item) && this.actor.type !== 'vehicle') {
               return this.actor.setupTrait(item, testOptions()).then(setupData => this.actor.traitTest(setupData));
             }
             return item.postItem(0);
           };
         case 'extendedTest':
-          return () => this.actor.setupExtendedTest(item, testOptions());
+          return async () => {
+            const options = testOptions();
+            const roller = await chooseRoller(item.actor);
+            return roller?.setupExtendedTest(item, options);
+          };
         case 'forien-armoury.scroll':
           return () => item.system.prepareScrollTest(testOptions());
         default:
@@ -1525,6 +1646,8 @@ export function createActionHandler(coreModule) {
           return itemData.quantity.value;
         case 'container':
           return `${this.#containerCarries(itemData)}/${itemData.system.carries.value}`;
+        case 'cargo':
+          return itemData.system.encumbrance.value;
         case 'armour':
           let highest = 0;
           for (let loc in itemData.AP) {
@@ -1555,6 +1678,7 @@ export function createActionHandler(coreModule) {
         case 'ammunition':
           return game.i18n.localize('tokenActionHud.wfrp4e.tooltips.Quantity');
         case 'container':
+        case 'cargo':
           return game.i18n.localize('tokenActionHud.wfrp4e.tooltips.Encumbrance');
         case 'armour':
           return game.i18n.localize('tokenActionHud.wfrp4e.tooltips.HighestAP');

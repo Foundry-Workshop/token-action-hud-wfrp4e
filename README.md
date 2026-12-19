@@ -20,6 +20,7 @@ Token Action HUD WFRP4e is a repositionable HUD of actions for a selected token 
 - Easily trigger Manual Effect Scripts.
 - Make quick Blind GM rolls.
 - Use Group Advantage Actions.
+- Control vehicles: fire and reload their weapons with a passenger, and make crew, morale and mood rolls.
 - Move the HUD and choose to expand the menus up or down.
 - Unlock the HUD to customise layout and groups per user, and actions per actor.
 - Add your own macros, journal entries and roll table compendiums.
