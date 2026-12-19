@@ -854,13 +854,13 @@ export function createActionHandler(coreModule) {
 
         switch (itemData.type) {
           case 'spell':
-            switch (itemData.system.lore.value) {
+            switch (this.#getLore(itemData)) {
               case 'petty':
                 type = 'spellPetty'
                 break;
               default:
                 type = 'spellArcane'
-                let lore = itemData.system.lore.value;
+                let lore = this.#getLore(itemData);
                 if (lore) {
                   type = `spell${lore}`;
                   if (!dynamicGroups.get(lore))
@@ -962,7 +962,7 @@ export function createActionHandler(coreModule) {
           name: item.name,
           listName: `Container: ${item.name}`,
           type: 'system',
-          icon1: '<i class="fas fa-box-open></i>',
+          icon1: '<i class="fas fa-box-open"></i>',
           settings: {
             image: coreModule.api.Utils.getImage(item),
             style: 'tab'
@@ -1419,6 +1419,11 @@ export function createActionHandler(coreModule) {
       }
     }
 
+    /** Since wfrp4e 10, a spell has a list of lores. */
+    #getLore(spell) {
+      return [spell.system.lore.value].flat()[0];
+    }
+
     #getActionName(name) {
       if (this.#maxCharacters > 0) {
         return name.substring(0, this.#maxCharacters) + '…';
@@ -1508,8 +1513,8 @@ export function createActionHandler(coreModule) {
           }
           return highest
         case 'spell':
-          if (itemData.lore?.value === 'petty') break;
-          if (this.#useWomChanneling && itemData.lore?.value && this.#groupLores)
+          if (this.#getLore(itemData) === 'petty') break;
+          if (this.#useWomChanneling && this.#getLore(itemData) && this.#groupLores)
             return `${itemData.cn.value}`;
           else
             return `${itemData.cn.SL}/${itemData.cn.value}`;
