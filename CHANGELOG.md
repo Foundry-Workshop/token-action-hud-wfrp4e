@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+* Fixed petty spells and spells without a lore being listed under their own lore in wfrp4e 10
 * Fixed the HUD not rendering on Foundry v14 for actors carrying a container: the container icon had an unclosed `class` attribute, and v14 requires each application part to render a single root element
 
 ## v3.3.0
