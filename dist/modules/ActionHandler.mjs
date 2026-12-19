@@ -478,13 +478,12 @@ export function createActionHandler(coreModule) {
         if (item.type !== 'weapon' && item.type !== 'forien-armoury.grimoire') continue;
         if (!this.#displayUnequipped && !item.system.isEquipped) continue;
 
-        let icons = { ...this.#getItemIcons(item), hasContextMenu: false };
+        let icons = this.#getItemIcons(item);
         let action = this.#makeActionFromItem(item, actionTypeName, icons, (() => {
           const capturedItem = item;
           if (capturedItem.type === 'weapon') {
             return () => {
               if (pressedControl()) return capturedItem.system.damageItem(this.isRightClick ? 1 : -1);
-              if (this.isRightClick) return capturedItem.sheet.render(true);
               return this.actor.setupWeapon(capturedItem, testOptions()).then(setupData => {
                 if (!setupData.abort) this.actor.weaponTest(setupData);
               });
@@ -495,7 +494,7 @@ export function createActionHandler(coreModule) {
             const improv = game.wfrp4e.config.systemItems.improv;
             return this.actor.setupWeapon(improv, testOptions()).then(setupData => this.actor.weaponTest(setupData));
           };
-        })(), true, { actionType });
+        })(), true, { actionType, canDamage: item.type === 'weapon' });
         actionsData.push(action);
       }
 
@@ -1572,6 +1571,8 @@ export function createActionHandler(coreModule) {
       switch (itemData.type) {
         case 'spell':
           return (itemData.Damage > 0 || itemData.magicMissile?.value === true) ? '+' + itemData.Damage : null;
+        case 'weapon':
+          return this.#getWeaponAmmo(itemData);
         case 'extendedTest':
           if (itemData.system.hide.progress)
             return null;
@@ -1586,11 +1587,23 @@ export function createActionHandler(coreModule) {
       switch (itemData.type) {
         case 'spell':
           return game.i18n.localize('tokenActionHud.wfrp4e.tooltips.SpellDamage');
+        case 'weapon':
+          return itemData.system.ammo?.name ?? game.i18n.localize('tokenActionHud.wfrp4e.ammunition');
         case 'extendedTest':
           return game.i18n.localize('tokenActionHud.wfrp4e.tooltips.ExtendedTestTarget');
         default:
           return null;
       }
+    }
+
+    /** Shots loaded in a repeater, and how much of its ammunition is left. */
+    #getWeaponAmmo(item) {
+      const {isRanged, loading, repeater, loaded, ammo, consumesAmmo} = item.system;
+      if (!isRanged) return null;
+      const parts = [];
+      if (loading && repeater) parts.push(`${loaded.amt}/${loaded.max}`);
+      if (ammo && consumesAmmo.value) parts.push(`×${ammo.system.quantity.value}`);
+      return parts.join(' ') || null;
     }
 
     #checkItemEffects(item) {

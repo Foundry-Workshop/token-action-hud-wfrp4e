@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+* Right-clicking a weapon, armour or grimoire now lets you equip and unequip it, and choose the hand a weapon is held in
+* Right-clicking a ranged weapon now lets you choose its ammunition, reload it, and set it as loaded or unloaded. Ammunition can also be assigned by right-clicking it in the inventory
+* Weapons in the Combat tab now open that menu instead of their sheet, which is one of its entries. `Ctrl` + Right Click still damages them
+* Ranged weapons show how much ammunition is left, and repeaters how many shots are loaded
+
 ## v3.4.0
 * Group Advantage: the Trick test is no longer titled Batter, Additional Effort only accepts whole numbers, and effects show their icon again (thanks to Tiamanti)
 * Fixed petty spells and spells without a lore being listed under their own lore in wfrp4e 10 (thanks to Tiamanti)
