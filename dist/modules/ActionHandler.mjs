@@ -335,7 +335,7 @@ export function createActionHandler(coreModule) {
             text: this.#getItemSecondaryValue(item),
             title: this.#getItemSecondaryValueTooltip(item)
           },
-          tooltip: item.name,
+          tooltip: this.#getItemTooltip(item),
           onClick: () => {
             for (const actor of this.actors) {
               let extendedTest = actor.itemTypes.extendedTest.find(e => e.name === item.name);
@@ -460,7 +460,8 @@ export function createActionHandler(coreModule) {
         actionsData.push({
           id: key,
           name: game.i18n.localize(action.name),
-          onClick: () => GroupAdvantage.tryUse(this.actor, action)
+          onClick: () => GroupAdvantage.tryUse(this.actor, action),
+          tooltip: this.#getGroupAdvantageTooltip(action)
         })
       }
 
@@ -509,13 +510,13 @@ export function createActionHandler(coreModule) {
 
       for (let [key, item] of this.talents) {
         if (item.type !== 'trait') continue;
-        if (!item.rollable?.value) continue;
+        if (!this.#isTraitRollable(item)) continue;
         if (!item.system.enabled) continue;
 
         let action = this.#makeActionFromItem(item, actionTypeName, {}, (() => {
           const capturedItem = item;
           return () => {
-            if (capturedItem.rollable?.value) {
+            if (this.#isTraitRollable(capturedItem)) {
               return this.actor.setupTrait(capturedItem, testOptions()).then(setupData => this.actor.traitTest(setupData));
             }
             return capturedItem.postItem(0);
@@ -968,7 +969,8 @@ export function createActionHandler(coreModule) {
             class: '',
             text: this.#getItemValue(item),
             title: this.#getItemValueTooltip(item)
-          }
+          },
+          tooltip: this.#getItemTooltip(item)
         },
         parentGroupData: parentGroup
       };
@@ -1311,7 +1313,7 @@ export function createActionHandler(coreModule) {
           text: this.#getItemSecondaryValue(item),
           title: this.#getItemSecondaryValueTooltip(item)
         },
-        tooltip: item.name
+        tooltip: this.#getItemTooltip(item)
       };
     }
 
@@ -1402,7 +1404,7 @@ export function createActionHandler(coreModule) {
           return () => this.actor.setupPrayer(item, testOptions()).then(setupData => this.actor.prayerTest(setupData));
         case 'trait':
           return () => {
-            if (item.rollable?.value) {
+            if (this.#isTraitRollable(item)) {
               return this.actor.setupTrait(item, testOptions()).then(setupData => this.actor.traitTest(setupData));
             }
             return item.postItem(0);
@@ -1460,11 +1462,28 @@ export function createActionHandler(coreModule) {
     }
 
     #getItemTooltip(itemData) {
-      const description = (itemData.type === 'talent' || itemData.type === 'spell') ? itemData.system.description?.value : null;
-      if (!description) return itemData.name;
-      const regex = /@[a-zA-Z]+\[[a-zA-Z0-9._-]+]{([^}]+)}/g;
-      const regexShort = /@[a-zA-Z]+\[([a-zA-Z0-9._-]+)](?!{)/g;
-      return `<h2>${itemData.name}</h2>` + description.replaceAll(regex, '<strong>$1</strong>').replaceAll(regexShort, '<strong>$1</strong>');
+      return this.#getDescriptionTooltip(itemData.name, itemData.system.description?.value);
+    }
+
+    #getGroupAdvantageTooltip(action) {
+      const systemAction = GroupAdvantage.getSystemAction(action);
+      const description = systemAction ? `<p>${systemAction.description}</p><p>${systemAction.effect}</p>` : null;
+      return this.#getDescriptionTooltip(game.i18n.localize(action.name), description);
+    }
+
+    /**
+     * Get tooltip with a heading and a description, or only the name if the description has no text.
+     * Links and inline rolls are replaced with their label or content.
+     * @param {string} name
+     * @param {string|null} description
+     * @returns {string}
+     */
+    #getDescriptionTooltip(name, description) {
+      if (!description?.replaceAll(/<[^>]*>|&nbsp;|\s/g, '')) return name;
+      const link = /@[a-zA-Z]+\[([^\]]+)](?:{([^}]+)})?/g;
+      const inlineRoll = /\[\[(?:\/[a-zA-Z]+\s)?(.*?)]{2,3}(?:{([^}]+)})?/g;
+      const replacer = (match, content, label) => `<strong>${label ?? content}</strong>`;
+      return `<h2>${name}</h2>` + description.replaceAll(link, replacer).replaceAll(inlineRoll, replacer);
     }
 
     /**
@@ -1473,11 +1492,16 @@ export function createActionHandler(coreModule) {
      * @returns {object} The tooltip data
      */
     #getConditionTooltipData(id) {
-      let tooltip = `<h2>${game.wfrp4e.config.conditions[id]}</h2>` + game.wfrp4e.config.conditionDescriptions[id];
-      const regex = /@[a-zA-Z]+\[[a-zA-Z0-9._-]+]{([^}]+)}/g
-      const regexShort = /@[a-zA-Z]+\[([a-zA-Z0-9._-]+)](?!{)/g
-      tooltip = tooltip.replaceAll(regex, '<strong>$1</strong>');
-      return tooltip.replaceAll(regexShort, '<strong>$1</strong>');
+      return this.#getDescriptionTooltip(game.wfrp4e.config.conditions[id], game.wfrp4e.config.conditionDescriptions[id]);
+    }
+
+    /**
+     * wfrp4e 10 has `system.isRollable`, earlier versions have `rollable.value`
+     * @param {ItemWFRP4e} trait
+     * @returns {boolean}
+     */
+    #isTraitRollable(trait) {
+      return !!(trait.system.isRollable || trait.rollable?.value);
     }
 
     #getTestTarget(itemData) {
@@ -1495,7 +1519,7 @@ export function createActionHandler(coreModule) {
         case 'weapon':
           return '+' + itemData.Damage;
         case 'trait':
-          if (!itemData.Damage) break;
+          if (itemData.system.isAttack === false || !parseInt(itemData.Damage)) break;
           return '+' + itemData.Damage;
         case 'trapping':
         case 'ammunition':

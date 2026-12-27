@@ -7,9 +7,14 @@
 * Fixed missing images of manual and test independent effects
 * Fixed test independent effects not being applied to targets and areas
 * Fixed container weight ignoring item quantity
+* Fixed rollable traits missing from the Combat tab and not rolling when clicked in wfrp4e 10
+* Fixed traits without an attack showing their specification as damage in wfrp4e 10
 * Fixed German localization not being registered in the manifest
 * Fixed input icons of the Help window missing from the release archive
 * Added Russian localization (thanks to nPocToI4eJI for providing translation)
+* Items, extended tests and Group Advantage actions now show their description in the tooltip on hover
+* Fixed raw code of links and inline rolls showing in tooltips
+* Fixed Group Advantage descriptions not being posted to chat when the action names are translated
 
 ## v3.3.0
 * Migrated all actions from the deprecated `encodedValue` API to `onClick` closures (TAH Core 2.x)

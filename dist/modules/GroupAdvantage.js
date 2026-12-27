@@ -6,27 +6,32 @@ export default class GroupAdvantage {
     batter: {
       cost: 1,
       method: GroupAdvantage.batter,
-      name: "tokenActionHud.wfrp4e.actions.advantage.batter"
+      name: "tokenActionHud.wfrp4e.actions.advantage.batter",
+      systemName: "Batter"
     },
     trick: {
       cost: 1,
       method: GroupAdvantage.trick,
-      name: "tokenActionHud.wfrp4e.actions.advantage.trick"
+      name: "tokenActionHud.wfrp4e.actions.advantage.trick",
+      systemName: "Trick"
     },
     additionalEffort: {
       cost: 2,
       method: GroupAdvantage.additionalEffort,
-      name: "tokenActionHud.wfrp4e.actions.advantage.additionalEffort"
+      name: "tokenActionHud.wfrp4e.actions.advantage.additionalEffort",
+      systemName: "Additional Effort"
     },
     fleeFromHarm: {
       cost: 2,
       method: GroupAdvantage.fleeFromHarm,
-      name: "tokenActionHud.wfrp4e.actions.advantage.fleeFromHarm"
+      name: "tokenActionHud.wfrp4e.actions.advantage.fleeFromHarm",
+      systemName: "Flee from Harm"
     },
     additionalAction: {
       cost: 4,
       method: GroupAdvantage.additionalAction,
-      name: "tokenActionHud.wfrp4e.actions.advantage.additionalAction"
+      name: "tokenActionHud.wfrp4e.actions.advantage.additionalAction",
+      systemName: "Additional Action"
     }
   }
 
@@ -304,6 +309,17 @@ export default class GroupAdvantage {
   }
 
   /**
+   * Find the system's data of an action by its localized or English name
+   *
+   * @param {object} action
+   * @returns {object|undefined}
+   */
+  static getSystemAction(action) {
+    const names = [game.i18n.localize(action.name), action.systemName];
+    return game.wfrp4e.config.groupAdvantageActions.find(a => names.includes(a.name));
+  }
+
+  /**
    * Post Message using Up in Arms' content for descriptions and effects.
    *
    * @param {{cost: number, method: function, name: string}} action
@@ -314,7 +330,7 @@ export default class GroupAdvantage {
   static async postMessage(action, actor) {
     if (!Utility.getSetting(settings.advantageDesc)) return;
 
-    let systemAction = game.wfrp4e.config.groupAdvantageActions.find(a => a.name === game.i18n.localize(action.name));
+    const systemAction = GroupAdvantage.getSystemAction(action);
 
     if (!systemAction)
       return;
