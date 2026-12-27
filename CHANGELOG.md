@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v3.4.0
 * Group Advantage: the Trick test is no longer titled Batter, Additional Effort only accepts whole numbers, and effects show their icon again (thanks to Tiamanti)
 * Fixed petty spells and spells without a lore being listed under their own lore in wfrp4e 10 (thanks to Tiamanti)
 * Fixed the HUD not rendering for actors carrying a container: the container icon had an unclosed `class` attribute (thanks to Hendar23 and Rogalek)
