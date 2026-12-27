@@ -74,7 +74,7 @@ export default class GroupAdvantage {
    * @returns {Promise<boolean>}
    */
   static async trick(actor) {
-    const name = game.i18n.localize(GroupAdvantage.actions.batter.name);
+    const name = game.i18n.localize(GroupAdvantage.actions.trick.name);
     const test = await actor.setupCharacteristic("ag", {
       appendTitle: ` – ${name}`,
       preventAdvantage: true,
@@ -129,6 +129,7 @@ export default class GroupAdvantage {
     );
 
     if (!cost) return false;
+    cost = Number(cost);
 
     if (cost > advantage) {
       Utility.notify(game.i18n.format("tokenActionHud.wfrp4e.groupAdvantage.CannotUse", {
@@ -139,7 +140,7 @@ export default class GroupAdvantage {
       return false;
     }
 
-    if (cost < action.cost) {
+    if (!Number.isInteger(cost) || cost < action.cost) {
       Utility.notify(game.i18n.localize("tokenActionHud.wfrp4e.groupAdvantage.AdditionalEffort.CantSpendLess"), {type: "warning"});
       return false;
     }
@@ -149,7 +150,7 @@ export default class GroupAdvantage {
 
     const effect = {
       name: "Additional Effort",
-      icon: "icons/skills/movement/arrows-up-trio-red.webp",
+      img: "icons/skills/movement/arrows-up-trio-red.webp",
       duration: {
         rounds: 1
       },
@@ -200,7 +201,7 @@ export default class GroupAdvantage {
 
     const effect = {
       name: "Additional Action",
-      icon: "icons/skills/movement/feet-winged-boots-brown.webp",
+      img: "icons/skills/movement/feet-winged-boots-brown.webp",
       duration: {
         rounds: 1
       },
