@@ -9,6 +9,7 @@
 * Fixed container weight ignoring item quantity
 * Fixed German localization not being registered in the manifest
 * Fixed input icons of the Help window missing from the release archive
+* Added Russian localization (thanks to nPocToI4eJI for providing translation)
 
 ## v3.3.0
 * Migrated all actions from the deprecated `encodedValue` API to `onClick` closures (TAH Core 2.x)

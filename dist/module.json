@@ -71,6 +71,11 @@
       "lang": "pl",
       "name": "Polski",
       "path": "languages/pl.json"
+    },
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "languages/ru.json"
     }
   ],
   "esmodules": [
