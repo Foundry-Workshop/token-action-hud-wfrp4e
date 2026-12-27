@@ -543,27 +543,24 @@ export function createActionHandler(coreModule) {
           let action = {
             id: `${effect._id}`,
             name: this.#getActionName(effect.name),
-            img: effect.icon ?? null,
+            img: effect.img ?? null,
             icon1: invokeIcon,
             icon2: '',
             icon3: '',
             listName: `${actionTypeName ? `${actionTypeName}: ` : ''}${item.name}`,
             hasContextMenu: true,
             system: { actionType, effectUuid },
-            onClick: async (event) => {
+            onClick: async () => {
               const eff = await fromUuid(effectUuid);
               if (eff.isTargetApplied) {
                 const targets = Array.from(game.user.targets).map(t => t.actor);
                 if (!(await eff.runPreApplyScript({targets}))) return;
-                game.user.updateTokenTargets([]);
-                game.user.broadcastActivity({targets: []});
+                canvas.tokens.setTargets([]);
                 for (const target of targets) {
                   await target.applyEffect({effectData: [eff.convertToApplied(null, target)]});
                 }
               } else if (eff.isAreaApplied) {
-                if (!(await eff.runPreApplyScript())) return;
-                const template = await AreaTemplate.fromEffect(effectUuid);
-                await template.drawPreview(event);
+                await eff.applyToArea();
               }
             },
             info1: {
@@ -609,7 +606,7 @@ export function createActionHandler(coreModule) {
           let action = {
             id: `${effect._id}.${script.index}`,
             name: this.#getActionName(script.Label),
-            img: effect.icon ?? null,
+            img: effect.img ?? null,
             icon1: invokeIcon,
             icon2: '',
             icon3: '',
@@ -1436,7 +1433,7 @@ export function createActionHandler(coreModule) {
       if (item.carries.current === undefined) {
         const itemsInside = this.actor.items.filter(i => i.location?.value === item._id);
         item.carries.current = itemsInside.reduce(function (prev, cur) {   // cont.holding -> total encumbrance the container is holding
-          return Number(prev) + Number(cur.encumbrance.value);
+          return Number(prev) + Number(cur.encumbrance.total);
         }, 0);
         item.carries.current = Math.floor(item.carries.current * 10) / 10;
       }

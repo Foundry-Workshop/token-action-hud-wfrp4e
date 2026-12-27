@@ -18,7 +18,7 @@
   "version": "<<autoreplaced>>",
   "compatibility": {
     "minimum": "12",
-    "verified": "14.360"
+    "verified": "14.369"
   },
   "relationships": {
     "systems": [
@@ -28,7 +28,7 @@
         "compatibility": [
           {
             "minimum": "8.0.0",
-            "verified": "9.6.1"
+            "verified": "10.2.1"
           }
         ]
       }
@@ -40,7 +40,7 @@
         "compatibility": [
           {
             "minimum": "2.1.0",
-            "verified": "2.1.1"
+            "verified": "2.1.2"
           }
         ]
       }
@@ -51,6 +51,11 @@
       "lang": "en",
       "name": "English",
       "path": "languages/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "languages/de.json"
     },
     {
       "lang": "fr",
