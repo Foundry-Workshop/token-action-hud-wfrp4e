@@ -92,7 +92,16 @@
 
       "context": {
         "openSheet": "Open Item Sheet",
-        "openParentSheet": "Open Parent Item Sheet"
+        "openParentSheet": "Open Parent Item Sheet",
+        "equip": "Equip",
+        "equipOffhand": "Equip (Offhand)",
+        "mainHand": "Use in Main Hand",
+        "unequip": "Unequip",
+        "reload": "Reload",
+        "setLoaded": "Set as Loaded",
+        "setUnloaded": "Set as Unloaded",
+        "useAmmo": "Use {ammo}",
+        "useInWeapon": "Use in {weapon}"
       },
 
       "tooltips": {

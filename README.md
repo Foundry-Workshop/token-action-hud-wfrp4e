@@ -20,6 +20,7 @@ Token Action HUD WFRP4e is a repositionable HUD of actions for a selected token 
 - Easily trigger Manual Effect Scripts.
 - Make quick Blind GM rolls.
 - Use Group Advantage Actions.
+- Control vehicles: fire and reload their weapons with a passenger, and make crew, morale and mood rolls.
 - Move the HUD and choose to expand the menus up or down.
 - Unlock the HUD to customise layout and groups per user, and actions per actor.
 - Add your own macros, journal entries and roll table compendiums.
@@ -46,7 +47,10 @@ For a guide on using Token Action HUD, go to: [How to Use Token Action HUD](http
 #### Does Right Click do anything?
 Yes, Right Click does several things depending on what you are clicking:
 * Most action types (Skills, Talents, Spells, Prayers, Inventory, Traits, Extended Tests, Consumables) — opens a context menu with **Open Item Sheet**
-* Combat Weapons — opens the Item Sheet directly (no context menu; `Ctrl` + Right Click damages instead)
+* Weapons, Armour and Grimoires — the same menu also lets you equip and unequip the item, and choose the hand a weapon is held in
+* Ranged Weapons — the menu also offers its ammunition, **Reload** (rolls the system's reload test), and setting it as loaded or unloaded
+* Ammunition — the menu lists the weapons it can be used in
+* Weapons in the Combat tab — `Ctrl` + Right Click damages the weapon instead of opening the menu
 * Effects (Manual Effects, Test Independent Effects) — opens a context menu with **Open Parent Item Sheet**
 * Conditions — removes the Condition (stackable) or toggles it (non-stackable)
 
@@ -56,7 +60,7 @@ For actions that don't have a context menu, Right Click behaves just like Left C
 #### How can I damage or repair weapons and Armour?
 This only works on the `Combat` tab.
 
-**Weapons:** hold `Control` and Left Click to repair, or Right Click to damage. Plain Right Click opens the Item Sheet.
+**Weapons:** hold `Control` and Left Click to repair, or Right Click to damage. Plain Right Click opens a context menu.
 
 **Armour:** hold `Control` and Left Click to repair, or Right Click to damage.  
 Armour will be damaged "from top down", as ordered in Character Sheet.

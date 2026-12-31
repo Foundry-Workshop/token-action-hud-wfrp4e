@@ -5,6 +5,7 @@ import {createActionHandler} from "./ActionHandler.mjs";
 import {createRollHandler} from "./RollHandler.mjs";
 import GroupAdvantage from "./GroupAdvantage.js";
 import Help from "./apps/Help.mjs";
+import {addWeaponMenu, keepDamageShortcut} from "./weaponMenu.mjs";
 
 Hooks.once('init', () => {
   Hooks.callAll(`${constants.moduleId}:afterInit`);
@@ -34,7 +35,9 @@ Hooks.on('tokenActionHudCoreApiReady', async (coreModule) => {
 Hooks.on('tokenActionHudCoreActionContextMenu', (items, hudManager) => {
   const getAction = target => hudManager.actionHandler.availableActions?.get(target.dataset.actionId)
 
-  const itemTypes = new Set(['combatTrait', 'extendedTest', 'consumable', 'item', 'magic', 'skill', 'talent'])
+  addWeaponMenu(items, hudManager)
+
+  const itemTypes = new Set(['combatTrait', 'combatWeapon', 'extendedTest', 'consumable', 'item', 'magic', 'skill', 'talent'])
   const effectTypes = new Set(['testIndependentEffect', 'manualEffect'])
 
   items.push({
@@ -58,6 +61,8 @@ Hooks.on('tokenActionHudCoreActionContextMenu', (items, hudManager) => {
     }
   })
 })
+
+Hooks.on('renderTokenActionHud', keepDamageShortcut)
 
 Hooks.on("wfrp4e:opposedTestResult", GroupAdvantage.opposedTestResult.bind(GroupAdvantage))
 
